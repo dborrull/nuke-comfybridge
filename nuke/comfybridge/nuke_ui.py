@@ -1067,11 +1067,38 @@ def _send_colour(node, display, write, ocio_knob, raw_knob, dv, work_cs, availab
         _k(node, write, "colorspace", pick_colorspace(_CS_SRGB, available))
 
 
-def _default_out_dir(node):
+def _script_path():
     try:
-        script = nuke.scriptName()  # raises on an unsaved script
+        return nuke.scriptName() or ""  # raises on an unsaved script
     except Exception:
-        script = ""
+        return ""
+
+
+def _send_question(node, frames, target, out_space, available):
+    """What to ask before sending (one dialog for everything), or None.
+    out_space: the workflow's "out_colorspace" (None for data results)."""
+    warn = []
+    if not node["out_dir"].evaluate() and not _script_path():
+        warn.append("This script is not saved: the results go to the temp folder, which Windows "
+                    "may empty.\nSave the script or set 'output folder' to keep them.")
+    # Nuke's own colour management works in linear Rec.709: raw is right for that one
+    if out_space and named_colorspace(out_space, available) is None \
+            and not (out_space == "linear_rec709" and available is None):
+        warn.append("This workflow returns scene-linear %s, which this script's colour management "
+                    "does not have: the result will be read raw and its colours will be off.\n"
+                    "In Project Settings > Color, set OCIO with an ACES config (nuke-default has no ACES)." % (
+                        {"acescg": "ACEScg"}.get(out_space, out_space)))
+    if not warn and len(frames) <= BIG_RUN:
+        return None
+    ask = "send %d frame%s (%d-%d) to %s%s?" % (len(frames), "" if len(frames) == 1 else "s", frames[0],
+                                               frames[-1], target, " anyway" if warn else "")
+    if not warn:
+        return "ComfyBridge: " + ask
+    return "ComfyBridge\n\n" + "\n\n".join(warn) + "\n\n" + ask[0].upper() + ask[1:]
+
+
+def _default_out_dir(node):
+    script = _script_path()
     base = os.path.dirname(script) if script else tempfile.gettempdir()
     return os.path.join(base, "comfy_bridge", node.name()).replace("\\", "/")
 
@@ -1136,14 +1163,15 @@ def _run(node):
     if last < first:
         raise ComfyError("Invalid frame range.")
     frames = list(range(first, last + 1))
-    if len(frames) > BIG_RUN and not nuke.ask(
-            "ComfyBridge: send %d frames (%d-%d) to %s?" % (
-                len(frames), first, last, "Comfy Cloud" if client.cloud else "ComfyUI")):
-        return
     seq_mode = _seq_mode(node) == _seq.MODE_SEQUENCE
     kind = _seq.sequence_kind(meta)
     if seq_mode:
         _seq.check_mode(kind, len(frames), meta)   # before any folder or render
+    available = ocio_names()
+    question = _send_question(node, frames, "Comfy Cloud" if client.cloud else "ComfyUI",
+                              None if is_data else meta.get("out_colorspace"), available)
+    if question and not nuke.ask(question):
+        return
 
     out_dir = node["out_dir"].evaluate() or _default_out_dir(node)
     if node["versioning"].value():
@@ -1157,7 +1185,6 @@ def _run(node):
     mask_pattern = os.path.join(in_dir, name + "_mask.%04d.png").replace("\\", "/")
 
     # input colour (internal knobs are set by path)
-    available = ocio_names()
     work_cs = _working_space()
     _send_colour(node, "CB_InDisplay", "CB_Write", "cb_in_ocio", "cb_in_raw",
                  dv, work_cs, available)

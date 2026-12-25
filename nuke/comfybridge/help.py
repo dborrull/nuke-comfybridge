@@ -79,7 +79,8 @@ TIPS = {
  "send_exposure": "Exposure of the plate before sending, in stops (+1 = twice as bright). Dark renders give the model nothing to work with. Colour results come back with the inverse, so the comp keeps its level.",
  "out_type": "How to read the result. auto: as the workflow says. data: raw values (depth, mattes, normals). color: back to scene linear.",
  "work_size": "Long edge in pixels the plate is sent at (multiples of 32). 0 = original size. Lower = faster and less VRAM; the result is scaled back with match input format.",
- "out_dir": "Where results are written. Empty: <script folder>/comfy_bridge/<node name>.",
+ "out_dir": "Where results are written. Empty: <script folder>/comfy_bridge/<node name>"
+               " (the temp folder if the script is not saved).",
  "versioning": "Write each run to a new v001, v002... folder. Nothing is overwritten, so you can compare settings.",
  "match_format": "Scale the result back to the plate format.",
  "use_input_range": "Set first / last frame to the frame range of what is connected to the plate input. The range is a fixed number, not linked to the project.",

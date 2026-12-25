@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.3
+**Two warnings before sending, so a run is not lost or paid for with the wrong colour setup.**
+- **Script not saved:** with *output folder* empty the results go to the temp folder, which Windows may empty. ComfyBridge now says so before sending; save the script or set *output folder*.
+- **Colour space missing:** a workflow that returns ACEScg (*HDR* and *Inpaint – LTX-2.5*) needs an OCIO config that has it. Nuke's own colour management and OCIO *nuke-default* do not: this was reported after the run, now before it.
+- Both come in one dialog together with the long-range question (more than 50 frames), and you can still send. No new knobs: it works in nodes you already have.
+- Tested on NukeX 17.1 as well as Nuke 17.1 Non-commercial.
+
 ## 0.11.2
 **Export to ComfyBridge from ComfyUI, two video inpaint workflows, a one-click installer and a new name.**
 - **Inpaint – LTX-2.5 video (remove / replace)** in the library (Comfy Cloud only): plate + mask in sequence mode, the whole shot in one job so the fill stays steady; empty prompt removes, or describe what goes in the hole. Built from the *Native HDR · Inpainting* graph (two passes, ACEScct working space); result scene-linear ACEScg. Tested from Nuke on Comfy Cloud (17 frames, 1920×1080 plate, work size 512 and 1024). **Library: 16 workflows.**
